@@ -1,0 +1,95 @@
+// =============================================================================
+// GeoTour Data Exchange Core - Database ER Scheme
+// Tool: dbdiagram.io / DBML v2.0
+// Tasks: GEOTOUR-16 / GEOTOUR-23 (Data Governance & Dual Coordinates)
+// =============================================================================
+
+Table users {
+  id uuid [pk, default: `uuid_generate_v4()`, note: "Унікальний ідентифікатор користувача"]
+  email varchar(255) [unique, not null, note: "Електронна пошта користувача"]
+  password_hash varchar(255) [not null, note: "Хешований пароль (bcrypt/argon2)"]
+  full_name varchar(255) [not null, note: "Повне ім'я (ПІБ)"]
+  role user_role_enum [not null, default: 'tourist', note: "RBAC роль: tourist, guide, admin"]
+  created_at timestamptz [not null, default: `now()`]
+
+  Note: "Сутність користувачів системи з рольовою моделлю доступу (RBAC)"
+}
+
+Table tours {
+  id uuid [pk, default: `uuid_generate_v4()`, note: "Унікальний ідентифікатор туру"]
+  guide_id uuid [not null, ref: > users.id, note: "Ідентифікатор гіда-організатора"]
+  title varchar(255) [not null, note: "Назва екскурсії/туру"]
+  description text [note: "Детальний опис туру"]
+  price decimal(10, 2) [not null, note: "Вартість участі"]
+  duration_hours decimal(4, 1) [not null, note: "Тривалість туру в годинах"]
+  is_active boolean [not null, default: true, note: "Прапорець активності туру"]
+
+  // --- Публічні орієнтовні координати (доступні всім для геопошуку) ---
+  approx_area_name varchar(255) [not null, note: "Назва орієнтовної зони (наприклад, 'Центр Львова')"]
+  approx_lat double [not null, note: "Публічна широта для фільтрації Haversine"]
+  approx_lon double [not null, note: "Публічна довгота для фільтрації Haversine"]
+
+  // --- Закриті точні координати (доступні лише підтвердженим учасникам) ---
+  exact_address varchar(255) [not null, note: "Конфіденційна точна адреса старту"]
+  exact_lat double [not null, note: "Точна конфіденційна широта збору"]
+  exact_lon double [not null, note: "Точна конфіденційна довгота збору"]
+
+  created_at timestamptz [not null, default: `now()`]
+
+  Note: "Тури з подвійною системою координат (публічні орієнтовні та закриті точні)"
+}
+
+Table bookings {
+  id uuid [pk, default: `uuid_generate_v4()`, note: "Унікальний ідентифікатор бронювання"]
+  tour_id uuid [not null, ref: > tours.id, note: "Посилання на обраний тур"]
+  tourist_id uuid [not null, ref: > users.id, note: "Посилання на туриста"]
+  status booking_status_enum [not null, default: 'pending', note: "Статус бронювання: pending, confirmed, cancelled, completed"]
+  created_at timestamptz [not null, default: `now()`]
+
+  Note: "Бронювання турів. Статус 'confirmed' надає туристу доступ до exact_lat/exact_lon"
+}
+
+Table user_consents {
+  id uuid [pk, default: `uuid_generate_v4()`, note: "Унікальний ідентифікатор згоди"]
+  user_id uuid [not null, ref: > users.id, note: "Посилання на користувача"]
+  consent_type consent_type_enum [not null, default: 'GEOLOCATION', note: "Тип згоди (GEOLOCATION, MARKETING)"]
+  is_granted boolean [not null, note: "Статус чинності згоди"]
+  granted_at timestamptz [note: "Часова мітка надання згоди"]
+  revoked_at timestamptz [note: "Часова мітка відкликання згоди"]
+  created_at timestamptz [not null, default: `now()`]
+
+  Note: "Data Governance: Журнал явних згод користувача відповідно до вимог GDPR"
+}
+
+Table audit_logs {
+  id uuid [pk, default: `uuid_generate_v4()`, note: "Унікальний ідентифікатор події аудиту"]
+  timestamp timestamptz [not null, default: `now()`, note: "Точний час здійснення дії"]
+  event_type varchar(100) [not null, note: "Тип події (ACCESS_EXACT_LOCATION, CONSENT_GRANTED тощо)"]
+  user_id uuid [ref: > users.id, note: "Користувач (nullable для анонімних запитів)"]
+  action_details jsonb [not null, default: `'{}'`, note: "Структуровані дані події (JSONB)"]
+  ip_anonymized varchar(45) [not null, note: "Анонімізована IP-адреса (GDPR compliance)"]
+
+  Note: "Data Governance: Незмінний журнал аудиту доступу до персональних і геоданих"
+}
+
+// -----------------------------------------------------------------------------
+// ENUMS
+// -----------------------------------------------------------------------------
+Enum user_role_enum {
+  tourist
+  guide
+  admin
+}
+
+Enum booking_status_enum {
+  pending
+  confirmed
+  cancelled
+  completed
+}
+
+Enum consent_type_enum {
+  GEOLOCATION
+  MARKETING
+  DATA_PROCESSING
+}

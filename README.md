@@ -40,21 +40,30 @@ geotour-data-exchange-core/
 ├── docker-compose.yml       # Локальне розгортання бекенду та бази даних
 ├── requirements.txt         # Залежності Python
 ├── .env.example             # Приклад змінних оточення
+├── docs/                    # Проєктна документація та схеми
+│   ├── ER_DIAGRAM.md        # Специфікація та опис ER-схеми (Data Governance, Dual Coordinates)
+│   └── dbml_schema.dbml     # Код схеми для швидкого імпорту в dbdiagram.io
 └── src/                     # Вихідний код бекенд-сервісу
     ├── __init__.py
     ├── main.py              # Точка входу FastAPI додатку
     ├── api/                 # Ендпоінти маршрутизації (Routers)
     │   ├── __init__.py
-    │   └── health.py        # Ендпоінт перевірки здоров'я (/health)
+    │   ├── health.py        # Ендпоінт перевірки здоров'я (/health)
+    │   └── tours.py         # Ендпоінти георозрахунків та фільтрації (/api/v1/geo)
     ├── models/              # Схеми та моделі даних (Pydantic / ORM)
     │   ├── __init__.py
-    │   └── health.py
+    │   ├── db_models.py     # SQLAlchemy ORM сутності (Users, Tours, Bookings, Consents, Audit)
+    │   ├── health.py
+    │   └── tour.py
     ├── services/            # Бізнес-логіка та георозрахунки
-    │   └── __init__.py
+    │   ├── __init__.py
+    │   └── geo_service.py   # Сервіс розрахунку відстані Haversine та фільтрації турів
     ├── governance/          # Модуль RBAC, валідація Consent та Audit Log
     │   └── __init__.py
     └── db/                  # Підключення до БД, сесії та міграції
-        └── __init__.py
+        ├── __init__.py
+        ├── session.py
+        └── schema.sql       # Повний DDL скрипт PostgreSQL + PostGIS
 ```
 
 ---
