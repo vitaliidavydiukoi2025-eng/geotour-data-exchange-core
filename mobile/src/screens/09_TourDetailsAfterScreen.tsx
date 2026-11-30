@@ -103,12 +103,6 @@ export default function TourDetailsAfterScreen({ navigation, route }: Props) {
               <Text style={styles.guideLabel}>Гід маршруту</Text>
               <Text style={styles.guideName}>{details?.guide_name ?? 'Іван Ковальчук'}</Text>
             </View>
-            <TouchableOpacity
-              style={styles.addBtn}
-              onPress={() => navigation.navigate('AddPeople')}
-            >
-              <Text style={styles.addText}>+ Попутники</Text>
-            </TouchableOpacity>
           </View>
 
           <TouchableOpacity

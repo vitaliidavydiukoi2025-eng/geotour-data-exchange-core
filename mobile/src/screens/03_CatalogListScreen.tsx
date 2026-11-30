@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { RootStackParamList } from '../navigation/RootNavigator';
@@ -96,9 +96,11 @@ export default function CatalogListScreen() {
     [mode, coords, consentToken, radius, category, selectedCity, token, setConsentToken],
   );
 
-  useEffect(() => {
-    loadTours();
-  }, [loadTours]);
+  useFocusEffect(
+    useCallback(() => {
+      loadTours();
+    }, [loadTours]),
+  );
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>

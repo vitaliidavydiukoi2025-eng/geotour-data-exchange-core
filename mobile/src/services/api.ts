@@ -249,6 +249,17 @@ export async function grantGeoConsent(token?: string | null): Promise<ConsentTok
   });
 }
 
+export async function revokeGeoConsent(
+  consentToken?: string | null,
+  token?: string | null,
+): Promise<{ status: string; revoked_count: number }> {
+  return request<{ status: string; revoked_count: number }>('/api/v1/consent/revoke', {
+    method: 'POST',
+    token,
+    body: { consent_token: consentToken ?? null },
+  });
+}
+
 export async function searchTours(
   payload: {
     user_location: { latitude: number; longitude: number } | null;
@@ -268,6 +279,32 @@ export async function searchTours(
 
 export async function fetchTourPublic(tourId: string): Promise<PublicTour> {
   return request<PublicTour>(`/api/v1/tours/${encodeURIComponent(tourId)}`);
+}
+
+export async function createTour(
+  payload: {
+    title: string;
+    description: string;
+    category: string;
+    city: string;
+    duration_hours: number;
+    max_group_size?: number;
+    price: number;
+    approx_area_name: string;
+    approx_lat: number;
+    approx_lon: number;
+    exact_address: string;
+    exact_lat: number;
+    exact_lon: number;
+    instructions?: string;
+  },
+  token: string,
+): Promise<PublicTour> {
+  return request<PublicTour>('/api/v1/tours', {
+    method: 'POST',
+    token,
+    body: payload as unknown as Record<string, unknown>,
+  });
 }
 
 export async function createBooking(

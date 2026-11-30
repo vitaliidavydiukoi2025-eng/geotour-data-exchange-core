@@ -17,6 +17,7 @@ import { RootStackParamList } from '../navigation/RootNavigator';
 import { COLORS } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
 import { useLocationState } from '../context/LocationContext';
+import { revokeGeoConsent } from '../services/api';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
@@ -31,8 +32,8 @@ function getInitials(name: string): string {
 
 export default function ProfilePrivacyScreen() {
   const navigation = useNavigation<Nav>();
-  const { user, updateProfile, setGeoConsent, deleteAccount, logout } = useAuth();
-  const { clearConsentToken } = useLocationState();
+  const { user, token, updateProfile, setGeoConsent, deleteAccount, logout } = useAuth();
+  const { consentToken, clearConsentToken, setCityMode, refreshGpsIfGranted } = useLocationState();
   const [busyAction, setBusyAction] = useState<string | null>(null);
 
   const handleToggleRole = async () => {
@@ -54,7 +55,11 @@ export default function ProfilePrivacyScreen() {
     try {
       await setGeoConsent(nextValue);
       if (!nextValue) {
+        await revokeGeoConsent(consentToken, token).catch(() => undefined);
         await clearConsentToken();
+        setCityMode('Львів');
+      } else {
+        await refreshGpsIfGranted(token);
       }
     } catch (err) {
       Alert.alert('Помилка', err instanceof Error ? err.message : 'Не вдалося оновити згоду');
