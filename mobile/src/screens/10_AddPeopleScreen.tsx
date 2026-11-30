@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView, TextInput, FlatList } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, TextInput, FlatList } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { COLORS } from '../constants/theme';
+import BackButton from '../components/BackButton';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddPeople'>;
 
@@ -21,14 +23,19 @@ export default function AddPeopleScreen({ navigation }: Props) {
   };
 
   const addedCount = users.filter(u => u.added).length;
+  const normalizedQuery = query.trim().toLowerCase();
+  const filteredUsers = normalizedQuery
+    ? users.filter(
+        u =>
+          u.name.toLowerCase().includes(normalizedQuery) ||
+          u.nick.toLowerCase().includes(normalizedQuery),
+      )
+    : users;
 
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Text style={styles.back}>← Додати людей до подорожі</Text>
-        </TouchableOpacity>
-        <View style={styles.badge}><Text style={styles.badgeText}>Група</Text></View>
+        <BackButton onPress={() => navigation.goBack()} label="Додати людей" />
       </View>
 
       <Text style={styles.hint}>Знаходьте друзів за @нікнеймом — додані учасники отримають доступ до закритої точки збору.</Text>
@@ -39,7 +46,7 @@ export default function AddPeopleScreen({ navigation }: Props) {
       </View>
 
       <FlatList
-        data={users}
+        data={filteredUsers}
         keyExtractor={i => i.id}
         renderItem={({ item }) => (
           <View style={styles.user}>

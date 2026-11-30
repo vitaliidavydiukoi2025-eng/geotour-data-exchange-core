@@ -1,26 +1,36 @@
-"""SQLAlchemy ORM models representing the GeoTour database schema.
+"""SQLAlchemy ORM models representing the GeoTour Data Exchange database schema.
 
 Includes RBAC, dual-coordinates tour model, bookings, and Data Governance entities (Consent, Audit).
+Compatible with both PostgreSQL/PostGIS and SQLite (for local dev & testing).
 """
 
 import enum
 import uuid
 from datetime import datetime
 from typing import Any, Optional
+
 from sqlalchemy import (
+    JSON,
     Boolean,
     DateTime,
     Enum,
     Float,
     ForeignKey,
+    Integer,
     Numeric,
     String,
     Text,
     func,
 )
-from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from src.db.session import Base
+
+JSONType = JSON().with_variant(JSONB(), "postgresql")
+
+
+def _new_id() -> str:
+    return str(uuid.uuid4())
 
 
 class UserRole(str, enum.Enum):
@@ -29,6 +39,7 @@ class UserRole(str, enum.Enum):
     TOURIST = "tourist"
     GUIDE = "guide"
     ADMIN = "admin"
+    GOVERNANCE_ADMIN = "governance_admin"
 
 
 class BookingStatus(str, enum.Enum):
@@ -53,15 +64,18 @@ class User(Base):
 
     __tablename__ = "users"
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=_new_id)
     email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False, index=True)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     full_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    nickname: Mapped[Optional[str]] = mapped_column(
+        String(100), unique=True, nullable=True, index=True
+    )
+    phone: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
     role: Mapped[UserRole] = mapped_column(
         Enum(UserRole, name="user_role_enum"), default=UserRole.TOURIST, nullable=False
     )
+    verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -78,16 +92,22 @@ class Tour(Base):
 
     __tablename__ = "tours"
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
-    guide_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=_new_id)
+    guide_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True
     )
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    category: Mapped[str] = mapped_column(String(64), default="historical", nullable=False)
+    language: Mapped[str] = mapped_column(String(16), default="uk", nullable=False)
+    city: Mapped[str] = mapped_column(String(120), default="Львів", nullable=False, index=True)
     price: Mapped[float] = mapped_column(Numeric(10, 2), nullable=False)
+    currency: Mapped[str] = mapped_column(String(8), default="UAH", nullable=False)
     duration_hours: Mapped[float] = mapped_column(Numeric(4, 1), nullable=False)
+    max_group_size: Mapped[int] = mapped_column(Integer, default=12, nullable=False)
+    rating: Mapped[float] = mapped_column(Float, default=5.0, nullable=False)
+    reviews_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    image_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
     # Public approximate coordinates (for initial radius filtering / Haversine)
@@ -99,6 +119,7 @@ class Tour(Base):
     exact_address: Mapped[str] = mapped_column(String(255), nullable=False)
     exact_lat: Mapped[float] = mapped_column(Float, nullable=False)
     exact_lon: Mapped[float] = mapped_column(Float, nullable=False)
+    instructions: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
@@ -114,18 +135,19 @@ class Booking(Base):
 
     __tablename__ = "bookings"
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=_new_id)
+    tour_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("tours.id", ondelete="RESTRICT"), nullable=False, index=True
     )
-    tour_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("tours.id", ondelete="RESTRICT"), nullable=False, index=True
-    )
-    tourist_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True
+    tourist_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True
     )
     status: Mapped[BookingStatus] = mapped_column(
-        Enum(BookingStatus, name="booking_status_enum"), default=BookingStatus.PENDING, nullable=False
+        Enum(BookingStatus, name="booking_status_enum"),
+        default=BookingStatus.CONFIRMED,
+        nullable=False,
     )
+    participants_count: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -140,15 +162,19 @@ class UserConsent(Base):
 
     __tablename__ = "user_consents"
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
-    user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=_new_id)
+    user_id: Mapped[Optional[str]] = mapped_column(
+        String(64), ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True
     )
     consent_type: Mapped[ConsentType] = mapped_column(
-        Enum(ConsentType, name="consent_type_enum"), default=ConsentType.GEOLOCATION, nullable=False
+        Enum(ConsentType, name="consent_type_enum"),
+        default=ConsentType.GEOLOCATION,
+        nullable=False,
     )
+    consent_token: Mapped[Optional[str]] = mapped_column(
+        String(128), unique=True, nullable=True, index=True
+    )
+    policy_version: Mapped[str] = mapped_column(String(32), default="v1.0", nullable=False)
     is_granted: Mapped[bool] = mapped_column(Boolean, nullable=False)
     granted_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     revoked_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -157,7 +183,7 @@ class UserConsent(Base):
     )
 
     # Relationships
-    user: Mapped["User"] = relationship("User", back_populates="consents")
+    user: Mapped[Optional["User"]] = relationship("User", back_populates="consents")
 
 
 class AuditLog(Base):
@@ -165,20 +191,19 @@ class AuditLog(Base):
 
     __tablename__ = "audit_logs"
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=_new_id)
     timestamp: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False, index=True
     )
     event_type: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
-    user_id: Mapped[Optional[uuid.UUID]] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    user_id: Mapped[Optional[str]] = mapped_column(
+        String(64), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
     )
     action_details: Mapped[dict[str, Any]] = mapped_column(
-        JSONB, default=dict, nullable=False
+        JSONType, default=dict, nullable=False
     )
     ip_anonymized: Mapped[str] = mapped_column(String(45), nullable=False)
+    status: Mapped[str] = mapped_column(String(24), default="SUCCESS", nullable=False, index=True)
 
     # Relationships
     user: Mapped[Optional["User"]] = relationship("User", back_populates="audit_logs")

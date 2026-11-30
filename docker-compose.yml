@@ -1,7 +1,7 @@
 services:
-  app:
+  backend:
     build:
-      context: .
+      context: ./backend
       dockerfile: Dockerfile
     container_name: geotour_backend
     restart: always
@@ -13,7 +13,7 @@ services:
       - ENVIRONMENT=development
       - DATABASE_URL=postgresql+asyncpg://geotour:geotour_secure_password@db:5432/geotour_db
     volumes:
-      - ./src:/app/src
+      - ./backend/src:/app/src
     depends_on:
       db:
         condition: service_healthy
@@ -36,6 +36,7 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./backend/src/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U geotour -d geotour_db"]
       interval: 5s

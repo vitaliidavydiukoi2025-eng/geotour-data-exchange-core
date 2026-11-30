@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView, TextInput } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { COLORS } from '../constants/theme';
+import BackButton from '../components/BackButton';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CreateTrip'>;
 
@@ -12,18 +14,15 @@ export default function CreateTripScreen({ navigation }: Props) {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Text style={styles.close}>✕ Нова поїздка</Text>
-        </TouchableOpacity>
-        <View style={styles.role}><Text style={styles.roleText}>Роль: Турист</Text></View>
+        <BackButton onPress={() => navigation.goBack()} label="Нова поїздка" />
       </View>
 
       <View style={styles.typeRow}>
         <TouchableOpacity style={[styles.type, type === 'no-guide' && styles.typeActive]} onPress={() => setType('no-guide')}>
-          <Text>Без гіда (Попутники)</Text>
+          <Text style={type === 'no-guide' ? styles.typeTextActive : styles.typeText}>Без гіда (Попутники)</Text>
         </TouchableOpacity>
         <TouchableOpacity style={[styles.type, type === 'with-guide' && styles.typeActive]} onPress={() => setType('with-guide')}>
-          <Text>З гідом (у ролі Гіда)</Text>
+          <Text style={type === 'with-guide' ? styles.typeTextActive : styles.typeText}>З гідом (у ролі Гіда)</Text>
         </TouchableOpacity>
       </View>
 
@@ -56,12 +55,14 @@ const styles = StyleSheet.create({
   typeRow: { flexDirection: 'row', gap: 8, marginBottom: 20 },
   type: { flex: 1, padding: 12, borderWidth: 1, borderColor: COLORS.border, borderRadius: 12, alignItems: 'center' },
   typeActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
+  typeText: { color: COLORS.text },
+  typeTextActive: { color: '#fff', fontWeight: '600' },
   label: { fontWeight: '600', marginBottom: 6 },
   input: { borderWidth: 1, borderColor: COLORS.border, borderRadius: 12, padding: 14, marginBottom: 16 },
   geoPublic: { backgroundColor: '#ECFDF5', padding: 14, borderRadius: 12, marginBottom: 10 },
   geoPrivate: { backgroundColor: '#FFFBEB', padding: 14, borderRadius: 12, marginBottom: 20 },
   geoTitle: { fontWeight: '700', fontSize: 12, marginBottom: 4 },
   note: { fontSize: 12, color: COLORS.textSecondary, marginTop: 4 },
-  publish: { backgroundColor: COLORS.secondary, padding: 16, borderRadius: 14, alignItems: 'center' },
+  publish: { backgroundColor: COLORS.primary, padding: 16, borderRadius: 14, alignItems: 'center' },
   publishText: { color: '#fff', fontWeight: '700', fontSize: 16 },
 });

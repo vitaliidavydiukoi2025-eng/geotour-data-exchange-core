@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "geotour-clean",
-    "slug": "geotour-clean",
+    "name": "GeoTour",
+    "slug": "geotour-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",

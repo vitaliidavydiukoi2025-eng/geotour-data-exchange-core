@@ -50,6 +50,7 @@ venv.bak/
 Thumbs.db
 
 # Database / Local storage
+*.db
 *.sqlite
 *.sqlite3
 postgres_data/
@@ -62,3 +63,12 @@ htmlcov/
 # Logs
 *.log
 logs/
+
+# Node / Expo / React Native
+node_modules/
+.expo/
+web-build/
+*.tsbuildinfo
+
+# AI / local tool configs
+.claude/

@@ -1,6 +1,6 @@
-# GeoTour Data Exchange Core (`geotour-data-exchange-core`)
+# GeoTour (`geotour-data-exchange-core`)
 
-Бекенд-сервіс обміну геопросторовими даними, управління згодою користувачів (Consent Management), аудиту дій та георозрахунків платформи **GeoTour**.
+Монорепозиторій платформи **GeoTour** — екосистеми для пошуку екскурсій з гідом і спільних поїздок із захистом приватності геолокації (Data Governance, Consent Management, Dual Coordinates, Audit Log).
 
 ---
 
@@ -21,107 +21,119 @@
 
 ## 🛠 Технологічний стек
 
-- **Мова програмування:** Python 3.12+
-- **Вебфреймворк:** FastAPI (Uvicorn)
-- **База даних:** PostgreSQL / PostGIS
-- **Контейнеризація:** Docker & Docker Compose
-- **Управління даними та валідація:** Pydantic v2, SQLAlchemy
+| Компонент | Технології |
+| :--- | :--- |
+| **Backend (`backend/`)** | Python 3.12+, FastAPI, Uvicorn, Pydantic v2, SQLAlchemy 2.0 (async) |
+| **Database** | PostgreSQL 16 + PostGIS 3.4 |
+| **Mobile (`mobile/`)** | React Native, Expo, TypeScript, React Navigation |
+| **Інфраструктура** | Docker & Docker Compose |
 
 ---
 
-## 📁 Структура проєкту
+## 📁 Структура монорепозиторію
 
 ```text
 geotour-data-exchange-core/
-├── .gitignore               # Список ігнорованих файлів Git
-├── LICENSE                  # MIT Ліцензія
-├── README.md                # Документація проєкту
-├── Dockerfile               # Інструкція побудови образу бекенду
-├── docker-compose.yml       # Локальне розгортання бекенду та бази даних
-├── requirements.txt         # Залежності Python
-├── .env.example             # Приклад змінних оточення
-├── docs/                    # Проєктна документація та схеми
-│   ├── ER_DIAGRAM.md        # Специфікація та опис ER-схеми (Data Governance, Dual Coordinates)
-│   └── dbml_schema.dbml     # Код схеми для швидкого імпорту в dbdiagram.io
-└── src/                     # Вихідний код бекенд-сервісу
-    ├── __init__.py
-    ├── main.py              # Точка входу FastAPI додатку
-    ├── api/                 # Ендпоінти маршрутизації (Routers)
-    │   ├── __init__.py
-    │   ├── health.py        # Ендпоінт перевірки здоров'я (/health)
-    │   └── tours.py         # Ендпоінти георозрахунків та фільтрації (/api/v1/geo)
-    ├── models/              # Схеми та моделі даних (Pydantic / ORM)
-    │   ├── __init__.py
-    │   ├── db_models.py     # SQLAlchemy ORM сутності (Users, Tours, Bookings, Consents, Audit)
-    │   ├── health.py
-    │   └── tour.py
-    ├── services/            # Бізнес-логіка та георозрахунки
-    │   ├── __init__.py
-    │   └── geo_service.py   # Сервіс розрахунку відстані Haversine та фільтрації турів
-    ├── governance/          # Модуль RBAC, валідація Consent та Audit Log
-    │   └── __init__.py
-    └── db/                  # Підключення до БД, сесії та міграції
-        ├── __init__.py
-        ├── session.py
-        └── schema.sql       # Повний DDL скрипт PostgreSQL + PostGIS
+├── backend/                     # FastAPI бекенд-сервіс
+│   ├── src/
+│   │   ├── main.py              # Точка входу FastAPI додатку
+│   │   ├── api/                 # Роутери API (/health, /api/v1/geo/*)
+│   │   ├── models/              # Pydantic-схеми та SQLAlchemy ORM моделі
+│   │   ├── services/            # Бізнес-логіка та георозрахунки (Haversine)
+│   │   ├── governance/          # Модуль RBAC, Consent Management та Audit Log
+│   │   └── db/                  # Підключення до БД та DDL-схема (schema.sql)
+│   ├── tests/                   # Юніт- та інтеграційні тести бекенду
+│   ├── Dockerfile               # Docker-образ бекенду
+│   ├── .dockerignore            # Виключення для Docker-збірки
+│   ├── requirements.txt         # Залежності Python
+│   └── .env.example             # Приклад змінних оточення
+├── mobile/                      # Мобільний додаток (Expo + React Native)
+│   ├── src/
+│   │   ├── constants/           # Кольори, тема, радіуси пошуку
+│   │   ├── navigation/          # Навігація (RootNavigator)
+│   │   └── screens/             # Екрани додатку (01–12)
+│   ├── assets/                  # Іконки та splash-ресурси
+│   ├── App.tsx                  # Кореневий компонент додатку
+│   ├── app.json                 # Конфігурація Expo
+│   ├── package.json             # Залежності та скрипти npm
+│   └── tsconfig.json            # Конфігурація TypeScript
+├── docs/                        # Проєктна документація та схеми БД
+│   ├── ER_DIAGRAM.md            # Опис ER-схеми (Data Governance, Dual Coordinates)
+│   └── dbml_schema.dbml         # Схема для імпорту в dbdiagram.io
+├── docker-compose.yml           # Локальне розгортання backend + PostGIS
+├── .gitignore                   # Спільні правила ігнорування Git
+├── LICENSE                      # Ліцензія MIT
+└── README.md                    # Документація монорепозиторію
 ```
 
 ---
 
 ## 🚀 Швидкий запуск
 
-### Варіант 1. Запуск через Docker Compose (Рекомендовано)
+### 1. Backend + PostgreSQL/PostGIS (Docker Compose — рекомендовано)
 
-Запуск сервісу та бази даних однією командою:
+Із кореня репозиторію:
 
 ```bash
-docker-compose up --build
+docker compose up --build
 ```
 
-Сервер буде доступний за адресою: [http://localhost:8000](http://localhost:8000)
+- **API:** [http://localhost:8000](http://localhost:8000)
+- **Swagger UI:** [http://localhost:8000/docs](http://localhost:8000/docs)
+- **Health Check:** [http://localhost:8000/health](http://localhost:8000/health)
 
-Інтерактивна документація Swagger API: [http://localhost:8000/docs](http://localhost:8000/docs)
+Схема бази даних (`backend/src/db/schema.sql`) застосовується автоматично при першому старті контейнера `db`.
 
 Зупинка контейнерів:
 ```bash
-docker-compose down
+docker compose down
+```
+
+### 2. Backend локально (без Docker)
+
+```bash
+cd backend
+
+# Створення та активація віртуального середовища
+python -m venv .venv
+# Windows:
+.venv\Scripts\activate
+# Linux / macOS:
+source .venv/bin/activate
+
+# Встановлення залежностей
+pip install -r requirements.txt
+
+# Запуск сервера розробки
+uvicorn src.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+### 3. Mobile (Expo + React Native)
+
+```bash
+cd mobile
+
+# Встановлення залежностей
+npm install
+
+# Запуск Expo dev-сервера
+npm start
+```
+
+Додаткові команди:
+```bash
+npm run android   # Запуск на Android-емуляторі / пристрої
+npm run ios       # Запуск на iOS-симуляторі (macOS)
+npm run web       # Запуск у браузері
+npx tsc --noEmit  # Перевірка типів TypeScript
 ```
 
 ---
 
-### Варіант 2. Локальний запуск (без Docker)
+## 🌍 Основні ендпоінти Backend API
 
-1. **Створення та активація віртуального середовища:**
-   ```bash
-   # Windows
-   python -m venv .venv
-   .venv\Scripts\activate
-
-   # Linux / macOS
-   python3 -m venv .venv
-   source .venv/bin/activate
-   ```
-
-2. **Встановлення залежностей:**
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-3. **Запуск сервера розробки:**
-   ```bash
-   uvicorn src.main:app --reload --host 0.0.0.0 --port 8000
-   ```
-
----
-
-## 🩺 Перевірка працездатності (Health Check)
-
-Базовий ендпоінт для діагностики стану сервісу:
-
-- **Метод:** `GET`
-- **Шлях:** `/health`
-- **Очікуваний статус:** `200 OK`
-- **Тіло відповіді:**
+### Health Check
+- `GET /health` — перевірка стану сервісу:
   ```json
   {
     "status": "ok",
@@ -130,64 +142,63 @@ docker-compose down
   }
   ```
 
-Приклад перевірки через cURL:
-```bash
-curl http://localhost:8000/health
-```
+### Геопросторовий сервіс (Haversine Formula, $R = 6371$ км)
+
+1. **Розрахунок відстані між двома точками:**
+   - `GET /api/v1/geo/distance?lat1=49.84189&lon1=24.03159&lat2=49.84401&lon2=24.02625`
+   ```json
+   {
+     "lat1": 49.84189,
+     "lon1": 24.03159,
+     "lat2": 49.84401,
+     "lon2": 24.02625,
+     "distance_km": 0.45,
+     "unit": "km",
+     "formula": "Haversine"
+   }
+   ```
+
+2. **Фільтрація турів за радіусом (5 / 10 / 25 км):**
+   - `POST /api/v1/geo/filter-tours`
+   ```json
+   {
+     "user_latitude": 49.841893,
+     "user_longitude": 24.031588,
+     "radius_km": 10.0,
+     "tours": [
+       {
+         "id": "tour-1",
+         "title": "Оглядова екскурсія старим містом",
+         "latitude": 49.844007,
+         "longitude": 24.026245
+       }
+     ]
+   }
+   ```
+   Повертає тури з умовою $d \le R$, доповнені полем `distance_km` і відсортовані від найближчого до найвіддаленішого.
 
 ---
 
-## 🌍 Геопросторовий сервіс (Haversine Formula)
+## 🧪 Тестування
 
-Сервіс `src/services/geo_service.py` реалізує обчислення ортодромічної відстані між координатами туриста та туру за формулою **Haversine** ($R = 6371$ км) та швидку фільтрацію турів за радіусом.
-
-### Ендпоінти API:
-
-1. **Розрахунок відстані між двома координатами:**
-   - **Метод:** `GET`
-   - **Шлях:** `/api/v1/geo/distance?lat1=49.84189&lon1=24.03159&lat2=49.84401&lon2=24.02625`
-   - **Відповідь:**
-     ```json
-     {
-       "lat1": 49.84189,
-       "lon1": 24.03159,
-       "lat2": 49.84401,
-       "lon2": 24.02625,
-       "distance_km": 0.45,
-       "unit": "km",
-       "formula": "Haversine"
-     }
-     ```
-
-2. **Фільтрація турів за радіусом (5, 10, 25 км):**
-   - **Метод:** `POST`
-   - **Шлях:** `/api/v1/geo/filter-tours`
-   - **Тіло запиту:**
-     ```json
-     {
-       "user_latitude": 49.841893,
-       "user_longitude": 24.031588,
-       "radius_km": 10.0,
-       "tours": [
-         {
-           "id": "tour-1",
-           "title": "Оглядова екскурсія старим містом",
-           "latitude": 49.844007,
-           "longitude": 24.026245
-         }
-       ]
-     }
-     ```
-   - **Результат:** тури відфільтровані за умовою $d \le R$ з доданим полем `distance_km`, відсортовані за зростанням відстані від найближчого до найвіддаленішого.
-
----
-
-## 🧪 Запуск тестів
-
-Запуск повного набору юніт-тестів:
+Запуск юніт-тестів бекенду:
 ```bash
+cd backend
 python -m unittest discover tests -v
 ```
+
+Або через `pytest` (коли встановлено залежності):
+```bash
+cd backend
+pytest -v
+```
+
+---
+
+## 📚 Документація
+
+- [ER-діаграма та специфікація БД](docs/ER_DIAGRAM.md)
+- [DBML-схема для dbdiagram.io](docs/dbml_schema.dbml)
 
 ---
 

@@ -24,6 +24,7 @@ CREATE TABLE users (
     email VARCHAR(255) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
     full_name VARCHAR(255) NOT NULL,
+    nickname VARCHAR(100) UNIQUE,
     role user_role_enum NOT NULL DEFAULT 'tourist',
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
