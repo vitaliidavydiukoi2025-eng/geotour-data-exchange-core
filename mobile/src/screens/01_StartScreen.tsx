@@ -1,16 +1,33 @@
-import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useState } from 'react';
+import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { COLORS } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
+import { useLocationState } from '../context/LocationContext';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Start'>;
 
 export default function StartScreen({ navigation }: Props) {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
+  const { refreshGpsIfGranted } = useLocationState();
+  const [checkingGps, setCheckingGps] = useState(false);
+
+  const handleNearbyPress = async () => {
+    setCheckingGps(true);
+    try {
+      const alreadyGranted = await refreshGpsIfGranted(token);
+      if (alreadyGranted) {
+        navigation.replace('MainTabs', { screen: 'CatalogTab' });
+      } else {
+        navigation.navigate('ConsentGps');
+      }
+    } finally {
+      setCheckingGps(false);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -46,9 +63,14 @@ export default function StartScreen({ navigation }: Props) {
       <View style={styles.buttons}>
         <TouchableOpacity
           style={styles.primaryBtn}
-          onPress={() => navigation.navigate('ConsentGps')}
+          onPress={handleNearbyPress}
+          disabled={checkingGps}
         >
-          <Text style={styles.primaryText}>Показати поруч →</Text>
+          {checkingGps ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.primaryText}>Показати поруч →</Text>
+          )}
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.secondaryBtn}

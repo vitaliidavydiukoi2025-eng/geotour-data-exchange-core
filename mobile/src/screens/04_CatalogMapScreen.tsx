@@ -42,6 +42,7 @@ export default function CatalogMapScreen() {
     consentToken,
     setRadius,
     setConsentToken,
+    refreshGpsIfGranted,
     useLvivDemoPoint,
   } = useLocationState();
 
@@ -116,7 +117,10 @@ export default function CatalogMapScreen() {
 
         <TouchableOpacity
           style={styles.gpsBtn}
-          onPress={() => navigation.navigate('ConsentGps')}
+          onPress={async () => {
+            const ok = await refreshGpsIfGranted(token);
+            if (!ok) navigation.navigate('ConsentGps');
+          }}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         >
           <Ionicons name="navigate-outline" size={18} color={COLORS.primary} />

@@ -1,8 +1,11 @@
-import React from 'react';
-import { NavigationContainer, NavigatorScreenParams } from '@react-navigation/native';
+import React, { useEffect } from 'react';
+import { ActivityIndicator, BackHandler, Platform, View } from 'react-native';
+import { NavigationContainer, NavigatorScreenParams, useIsFocused } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAuth } from '../context/AuthContext';
 
 import StartScreen from '../screens/01_StartScreen';
 import ConsentGpsScreen from '../screens/02_ConsentGpsScreen';
@@ -45,6 +48,22 @@ const Tab = createBottomTabNavigator<MainTabParamList>();
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 function MainTabsNavigator() {
+  const insets = useSafeAreaInsets();
+  const bottomPadding = Math.max(insets.bottom, 16);
+  const isFocused = useIsFocused();
+  const { user } = useAuth();
+
+  useEffect(() => {
+    if (Platform.OS !== 'android' || !isFocused || !user) {
+      return;
+    }
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      BackHandler.exitApp();
+      return true;
+    });
+    return () => sub.remove();
+  }, [isFocused, user]);
+
   return (
     <Tab.Navigator
       initialRouteName="CatalogTab"
@@ -56,9 +75,9 @@ function MainTabsNavigator() {
           backgroundColor: '#FFFFFF',
           borderTopColor: COLORS.border,
           borderTopWidth: 1,
-          height: 62,
-          paddingBottom: 8,
-          paddingTop: 6,
+          height: 58 + bottomPadding,
+          paddingBottom: bottomPadding,
+          paddingTop: 8,
         },
         tabBarLabelStyle: {
           fontSize: 11,
@@ -104,10 +123,27 @@ function MainTabsNavigator() {
 }
 
 export default function RootNavigator() {
+  const { user, isInitializing } = useAuth();
+
+  if (isInitializing) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: COLORS.background,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <ActivityIndicator size="large" color={COLORS.primary} />
+      </View>
+    );
+  }
+
   return (
     <NavigationContainer>
       <Stack.Navigator
-        initialRouteName="Start"
+        initialRouteName={user ? 'MainTabs' : 'Start'}
         screenOptions={{
           headerShown: false,
           animation: 'slide_from_right',

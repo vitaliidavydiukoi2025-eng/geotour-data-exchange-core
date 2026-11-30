@@ -51,7 +51,10 @@ export default function ProfileSetupScreen({ navigation }: Props) {
         nickname: nickname.trim() || undefined,
         role,
       });
-      navigation.replace('MainTabs', { screen: 'CatalogTab' });
+      navigation.reset({
+        index: 0,
+        routes: [{ name: 'MainTabs', params: { screen: 'CatalogTab' } }],
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Не вдалося зберегти профіль');
     } finally {
