@@ -11,8 +11,8 @@ CREATE EXTENSION IF NOT EXISTS "postgis";
 -- -----------------------------------------------------------------------------
 -- 1. ENUMS
 -- -----------------------------------------------------------------------------
-CREATE TYPE user_role_enum AS ENUM ('tourist', 'guide', 'admin', 'governance_admin');
-CREATE TYPE booking_status_enum AS ENUM ('pending', 'confirmed', 'cancelled', 'completed');
+CREATE TYPE user_role_enum AS ENUM ('TOURIST', 'GUIDE', 'ADMIN', 'GOVERNANCE_ADMIN', 'tourist', 'guide', 'admin', 'governance_admin');
+CREATE TYPE booking_status_enum AS ENUM ('PENDING', 'CONFIRMED', 'CANCELLED', 'COMPLETED', 'pending', 'confirmed', 'cancelled', 'completed');
 CREATE TYPE consent_type_enum AS ENUM ('GEOLOCATION', 'MARKETING', 'DATA_PROCESSING');
 
 -- -----------------------------------------------------------------------------
@@ -26,7 +26,7 @@ CREATE TABLE users (
     full_name VARCHAR(255) NOT NULL,
     nickname VARCHAR(100) UNIQUE,
     phone VARCHAR(40),
-    role user_role_enum NOT NULL DEFAULT 'tourist',
+    role user_role_enum NOT NULL DEFAULT 'TOURIST',
     verified BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -82,7 +82,7 @@ CREATE TABLE bookings (
     id VARCHAR(64) PRIMARY KEY DEFAULT uuid_generate_v4()::text,
     tour_id VARCHAR(64) NOT NULL REFERENCES tours(id) ON DELETE RESTRICT,
     tourist_id VARCHAR(64) NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
-    status booking_status_enum NOT NULL DEFAULT 'confirmed',
+    status booking_status_enum NOT NULL DEFAULT 'CONFIRMED',
     participants_count INTEGER NOT NULL DEFAULT 1 CHECK (participants_count > 0),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
