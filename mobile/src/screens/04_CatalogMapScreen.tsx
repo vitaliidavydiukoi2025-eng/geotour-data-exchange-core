@@ -8,17 +8,17 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import MapView, { Circle, Marker, Region } from 'react-native-maps';
 import { Ionicons } from '@expo/vector-icons';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { COLORS, RADIUS_OPTIONS } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
+import { LVIV_DEMO_POINT, useLocationState } from '../context/LocationContext';
 import { grantGeoConsent, PublicTour, searchTours } from '../services/api';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'CatalogMap'>;
-
-const LVIV_DEMO_POINT = { latitude: 49.8419, longitude: 24.0315 };
+type Nav = NativeStackNavigationProp<RootStackParamList>;
 
 function getRegionForRadius(lat: number, lon: number, radiusKm: number): Region {
   const delta = Math.max(0.06, (radiusKm / 111) * 2.5);
@@ -30,23 +30,21 @@ function getRegionForRadius(lat: number, lon: number, radiusKm: number): Region 
   };
 }
 
-export default function CatalogMapScreen({ navigation, route }: Props) {
+export default function CatalogMapScreen() {
+  const navigation = useNavigation<Nav>();
   const { token } = useAuth();
+  const {
+    mode,
+    coords,
+    locationLabel,
+    selectedCity,
+    radius,
+    consentToken,
+    setRadius,
+    setConsentToken,
+    useLvivDemoPoint,
+  } = useLocationState();
 
-  const mode = route.params?.mode ?? 'gps';
-  const selectedCity = route.params?.city ?? 'Львів';
-
-  const [coords, setCoords] = useState<{ latitude: number; longitude: number }>({
-    latitude: route.params?.latitude ?? LVIV_DEMO_POINT.latitude,
-    longitude: route.params?.longitude ?? LVIV_DEMO_POINT.longitude,
-  });
-  const [locationLabel, setLocationLabel] = useState<string>(
-    route.params?.locationLabel ?? (mode === 'gps' ? 'Львів, пл. Ринок' : selectedCity),
-  );
-  const [consentToken, setConsentToken] = useState<string | null>(
-    route.params?.consentToken ?? null,
-  );
-  const [radius, setRadius] = useState<number>(route.params?.radius ?? 10);
   const [tours, setTours] = useState<PublicTour[]>([]);
   const [selectedTour, setSelectedTour] = useState<PublicTour | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -86,7 +84,7 @@ export default function CatalogMapScreen({ navigation, route }: Props) {
     } finally {
       setLoading(false);
     }
-  }, [mode, coords, consentToken, radius, selectedCity, token]);
+  }, [mode, coords, consentToken, radius, selectedCity, token, setConsentToken]);
 
   useEffect(() => {
     loadTours();
@@ -102,7 +100,7 @@ export default function CatalogMapScreen({ navigation, route }: Props) {
   const region = getRegionForRadius(mapCenter.latitude, mapCenter.longitude, radius);
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
         <TouchableOpacity
           style={styles.locationBtn}
@@ -113,27 +111,16 @@ export default function CatalogMapScreen({ navigation, route }: Props) {
           <Text style={styles.location} numberOfLines={1}>
             {mode === 'gps' ? locationLabel : selectedCity}
           </Text>
+          <Ionicons name="chevron-down" size={16} color={COLORS.textSecondary} />
         </TouchableOpacity>
 
-        <View style={styles.headerRight}>
-          <View style={styles.viewSwitch}>
-            <TouchableOpacity style={styles.switchPill} onPress={() => navigation.goBack()}>
-              <Text style={styles.switchText}>Список</Text>
-            </TouchableOpacity>
-            <View style={[styles.switchPill, styles.switchPillActive]}>
-              <Text style={styles.switchTextActive}>Карта</Text>
-            </View>
-          </View>
-
-          <TouchableOpacity
-            style={styles.profileBtn}
-            onPress={() => navigation.navigate('ProfilePrivacy')}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            accessibilityLabel="Профіль"
-          >
-            <Ionicons name="person-circle-outline" size={30} color={COLORS.primary} />
-          </TouchableOpacity>
-        </View>
+        <TouchableOpacity
+          style={styles.gpsBtn}
+          onPress={() => navigation.navigate('ConsentGps')}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        >
+          <Ionicons name="navigate-outline" size={18} color={COLORS.primary} />
+        </TouchableOpacity>
       </View>
 
       <View style={styles.mapWrap}>
@@ -188,7 +175,7 @@ export default function CatalogMapScreen({ navigation, route }: Props) {
         {loading && (
           <View style={styles.loadingPill}>
             <ActivityIndicator size="small" color={COLORS.primary} />
-            <Text style={styles.loadingPillText}>Оновлення карти...</Text>
+            <Text style={styles.loadingPillText}>Оновлення...</Text>
           </View>
         )}
       </View>
@@ -234,8 +221,7 @@ export default function CatalogMapScreen({ navigation, route }: Props) {
           <TouchableOpacity
             style={styles.btn}
             onPress={() => {
-              setCoords(LVIV_DEMO_POINT);
-              setLocationLabel('Львів, пл. Ринок');
+              useLvivDemoPoint();
               setRadius(25);
             }}
           >
@@ -250,36 +236,34 @@ export default function CatalogMapScreen({ navigation, route }: Props) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#fff' },
   header: {
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     backgroundColor: '#fff',
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
-    gap: 8,
+    gap: 10,
   },
   locationBtn: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 6,
     minWidth: 0,
   },
-  location: { fontWeight: '700', fontSize: 15, color: COLORS.text, flexShrink: 1 },
-  headerRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  viewSwitch: {
-    flexDirection: 'row',
-    backgroundColor: '#F1F5F9',
-    borderRadius: 10,
-    padding: 2,
+  location: { fontWeight: '700', fontSize: 16, color: COLORS.text, flexShrink: 1 },
+  gpsBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#F0FDFA',
+    borderWidth: 1,
+    borderColor: '#CCFBF1',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  switchPill: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 },
-  switchPillActive: { backgroundColor: '#fff' },
-  switchText: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '500' },
-  switchTextActive: { color: COLORS.primary, fontSize: 13, fontWeight: '700' },
-  profileBtn: { alignItems: 'center', justifyContent: 'center' },
   mapWrap: { flex: 1, position: 'relative' },
   map: { flex: 1 },
   radiusBar: {

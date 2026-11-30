@@ -12,6 +12,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { COLORS } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
+import { useLocationState } from '../context/LocationContext';
 import { grantGeoConsent } from '../services/api';
 import BackButton from '../components/BackButton';
 
@@ -19,6 +20,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'ConsentGps'>;
 
 export default function ConsentGpsScreen({ navigation }: Props) {
   const { token } = useAuth();
+  const { setGpsLocation } = useLocationState();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -61,13 +63,13 @@ export default function ConsentGpsScreen({ navigation }: Props) {
       }
 
       const res = await grantGeoConsent(token);
-      navigation.replace('CatalogList', {
-        mode: 'gps',
-        consentToken: res.consent_token,
+      setGpsLocation({
         latitude: coords.latitude,
         longitude: coords.longitude,
-        locationLabel: 'Моє місцеперебування',
+        consentToken: res.consent_token,
+        label: 'Моє місцеперебування',
       });
+      navigation.replace('MainTabs', { screen: 'CatalogTab' });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Не вдалося оформити згоду на геолокацію');
     } finally {

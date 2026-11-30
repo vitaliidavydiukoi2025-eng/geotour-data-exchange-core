@@ -525,6 +525,55 @@ async def create_booking(
 
 
 @router.get(
+    "/bookings/me",
+    summary="List current user's booking history and created tours",
+)
+async def list_my_bookings_and_tours(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    bookings_res = await db.execute(
+        select(Booking, Tour, User.full_name)
+        .join(Tour, Booking.tour_id == Tour.id)
+        .join(User, Tour.guide_id == User.id)
+        .where(Booking.tourist_id == current_user.id)
+        .order_by(Booking.created_at.desc())
+    )
+    bookings_list = [
+        {
+            "booking_id": booking.id,
+            "tour_id": tour.id,
+            "tour_title": tour.title,
+            "image_url": tour.image_url,
+            "approx_area_name": tour.approx_area_name,
+            "city": tour.city,
+            "guide_name": guide_name,
+            "price": float(tour.price),
+            "currency": tour.currency,
+            "participants_count": booking.participants_count,
+            "status": booking.status.value.upper(),
+            "created_at": booking.created_at.isoformat(),
+        }
+        for booking, tour, guide_name in bookings_res.all()
+    ]
+
+    created_res = await db.execute(
+        select(Tour)
+        .where(Tour.guide_id == current_user.id, Tour.is_active.is_(True))
+        .order_by(Tour.created_at.desc())
+    )
+    created_tours = [
+        _tour_to_public(t, guide_name=current_user.full_name, distance_km=None).model_dump()
+        for t in created_res.scalars().all()
+    ]
+
+    return {
+        "bookings": bookings_list,
+        "created_tours": created_tours,
+    }
+
+
+@router.get(
     "/bookings/{booking_id}/details",
     response_model=BookingRestrictedDetailsResponse,
     summary="Reveal exact meeting address & guide phone (RBAC: booking owner only)",

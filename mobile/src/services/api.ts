@@ -282,6 +282,33 @@ export async function createBooking(
   });
 }
 
+export interface MyBookingItem {
+  booking_id: string;
+  tour_id: string;
+  tour_title: string;
+  image_url: string | null;
+  approx_area_name: string;
+  city: string;
+  guide_name: string;
+  price: number;
+  currency: string;
+  participants_count: number;
+  status: string;
+  created_at: string;
+}
+
+export interface MyTripsResponse {
+  bookings: MyBookingItem[];
+  created_tours: PublicTour[];
+}
+
+export async function fetchMyTrips(token: string): Promise<MyTripsResponse> {
+  return request<MyTripsResponse>('/api/v1/bookings/me', {
+    method: 'GET',
+    token,
+  });
+}
+
 export async function fetchBookingDetails(
   bookingId: string,
   token: string,

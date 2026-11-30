@@ -18,7 +18,11 @@ export default function StartScreen({ navigation }: Props) {
         <Text style={styles.logo}>GeoTour</Text>
         <TouchableOpacity
           style={styles.profileBtn}
-          onPress={() => navigation.navigate(user ? 'ProfilePrivacy' : 'Auth')}
+          onPress={() =>
+            user
+              ? navigation.navigate('MainTabs', { screen: 'AccountTab' })
+              : navigation.navigate('Auth')
+          }
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         >
           <Ionicons name="person-circle-outline" size={24} color={COLORS.primary} />

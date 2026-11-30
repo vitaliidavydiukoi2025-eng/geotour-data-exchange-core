@@ -54,7 +54,10 @@ export default function TourDetailsAfterScreen({ navigation, route }: Props) {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <BackButton onPress={() => navigation.navigate('CatalogList')} label="Підтверджена поїздка" />
+        <BackButton
+          onPress={() => navigation.navigate('MainTabs', { screen: 'MyTripsTab' })}
+          label="Підтверджена поїздка"
+        />
       </View>
 
       {loading ? (
@@ -115,7 +118,9 @@ export default function TourDetailsAfterScreen({ navigation, route }: Props) {
             <Text style={styles.callText}>Зателефонувати гіду ({phone})</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity onPress={() => navigation.navigate('CatalogList')}>
+          <TouchableOpacity
+            onPress={() => navigation.navigate('MainTabs', { screen: 'CatalogTab' })}
+          >
             <Text style={styles.catalog}>До каталогу маршрутів</Text>
           </TouchableOpacity>
         </ScrollView>

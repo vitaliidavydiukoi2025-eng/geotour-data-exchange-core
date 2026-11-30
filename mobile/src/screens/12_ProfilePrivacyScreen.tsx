@@ -9,13 +9,13 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { COLORS } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
-import BackButton from '../components/BackButton';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'ProfilePrivacy'>;
+type Nav = NativeStackNavigationProp<RootStackParamList>;
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -26,7 +26,8 @@ function getInitials(name: string): string {
     .join('');
 }
 
-export default function ProfilePrivacyScreen({ navigation }: Props) {
+export default function ProfilePrivacyScreen() {
+  const navigation = useNavigation<Nav>();
   const { user, updateProfile, setGeoConsent, deleteAllData, deleteAccount, logout } = useAuth();
   const [busyAction, setBusyAction] = useState<string | null>(null);
 
@@ -123,10 +124,10 @@ export default function ProfilePrivacyScreen({ navigation }: Props) {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top']}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.header}>
-          <BackButton onPress={() => navigation.goBack()} label="Профіль • Приватність" />
+          <Text style={styles.headerTitle}>Акаунт • Приватність</Text>
         </View>
 
         {!user ? (
@@ -271,8 +272,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 24,
+    marginBottom: 20,
   },
+  headerTitle: { fontSize: 20, fontWeight: '700', color: COLORS.text },
   back: { color: COLORS.primary, fontSize: 16, fontWeight: '500' },
   badge: { backgroundColor: '#DBEAFE', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
   badgeText: { color: '#1E40AF', fontSize: 12, fontWeight: '600' },

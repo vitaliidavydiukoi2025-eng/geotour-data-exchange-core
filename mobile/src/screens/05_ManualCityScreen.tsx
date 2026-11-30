@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { COLORS } from '../constants/theme';
+import { useLocationState } from '../context/LocationContext';
 import BackButton from '../components/BackButton';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ManualCity'>;
@@ -15,6 +16,8 @@ const CITIES = [
 ];
 
 export default function ManualCityScreen({ navigation }: Props) {
+  const { setCityMode } = useLocationState();
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
@@ -31,12 +34,10 @@ export default function ManualCityScreen({ navigation }: Props) {
         <TouchableOpacity
           key={city.name}
           style={styles.city}
-          onPress={() =>
-            navigation.replace('CatalogList', {
-              mode: 'city',
-              city: city.name,
-            })
-          }
+          onPress={() => {
+            setCityMode(city.name);
+            navigation.replace('MainTabs', { screen: 'CatalogTab' });
+          }}
         >
           <View style={{ flex: 1, paddingRight: 12 }}>
             <Text style={styles.cityName}>{city.name}</Text>

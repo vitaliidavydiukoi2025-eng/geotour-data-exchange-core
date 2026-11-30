@@ -83,7 +83,7 @@ export default function AuthScreen({ navigation }: Props) {
           password,
           privacyPolicyAccepted: true,
         });
-        navigation.replace('CatalogList');
+        navigation.replace('MainTabs', { screen: 'CatalogTab' });
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Сталася помилка авторизації');
